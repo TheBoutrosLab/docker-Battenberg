@@ -8,7 +8,8 @@ The published container image is available at `ghcr.io/theboutroslab/battenberg`
 # Version
 | Tool | Version |
 |------|---------|
-| Battenberg | 2.2.9 |
+| Battenberg | 3.0.0 |
+| R | 4.4.1 |
 | HTSlib | 1.16 |
 | alleleCount | 4.3.0 |
 | IMPUTE2 | 2.3.2 |
