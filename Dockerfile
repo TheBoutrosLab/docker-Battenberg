@@ -39,7 +39,7 @@ RUN apt-get update \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # Main tool version
-ARG BATTENBERG_VERSION="2.2.9"
+ARG BATTENBERG_VERSION="3.0.0"
 
 # Dependency version or commit ID
 ARG ASCAT_VERSION=3.1.3
@@ -52,7 +52,7 @@ ARG BATTENBERG="Wedge-lab/battenberg@v${BATTENBERG_VERSION}"
 
 # Install Package Dependency toolkit
 RUN R -e 'install.packages(c("argparse", "BiocManager", "pkgdepends", "optparse"))' && \
-    R -q -e 'BiocManager::install(c("ellipsis", "splines", "VariantAnnotation"))'
+    R -q -e 'BiocManager::install(c("ellipsis", "splines", "Rsamtools", "VariantAnnotation"))'
 
 # Install Battenberg
 COPY installer.R /usr/local/bin/installer.R
@@ -60,12 +60,9 @@ RUN chmod +x /usr/local/bin/installer.R
 
 RUN Rscript /usr/local/bin/installer.R -d ${COPYNUMBER} ${ASCAT} ${BATTENBERG}
 
-# Modify paths to reference files
-COPY modify_reference_path.sh /usr/local/bin/modify_reference_path.sh
-RUN chmod +x /usr/local/bin/modify_reference_path.sh && \
-    bash /usr/local/bin/modify_reference_path.sh /usr/local/lib/R/site-library/Battenberg/example/battenberg_wgs.R /usr/local/bin/battenberg_wgs.R
-
-RUN ln -sf /usr/local/lib/R/site-library/Battenberg/example/filter_sv_brass.R /usr/local/bin/filter_sv_brass.R && \
+COPY battenberg_wgs_bl_custom.R /usr/local/lib/R/site-library/Battenberg/example/battenberg_wgs.R
+RUN ln -s /usr/local/lib/R/site-library/Battenberg/example/battenberg_wgs.R /usr/local/bin/battenberg_wgs.R && \
+    ln -sf /usr/local/lib/R/site-library/Battenberg/example/filter_sv_brass.R /usr/local/bin/filter_sv_brass.R && \
     ln -sf /usr/local/lib/R/site-library/Battenberg/example/battenberg_cleanup.sh /usr/local/bin/battenberg_cleanup.sh
 
 # Add a new user/group called bldocker
@@ -75,8 +72,11 @@ RUN groupadd -g 500001 bldocker && \
 # Change the default user to bldocker from root
 USER bldocker
 
-LABEL maintainer="Mohammed Faizal Eeman Mootor <MMootor@mednet.ucla.edu>" \
+# Verify that the installed package and wrapper load without mounted references.
+RUN Rscript /usr/local/bin/battenberg_wgs.R --help
+
+LABEL maintainer="Yash Patel <ypatel@sbpdiscovery.org>" \
       org.opencontainers.image.source=https://github.com/TheBoutrosLab/docker-Battenberg \
-      org.opencontainers.image.description="Dockerfile for Battenberg with Boutros Lab reference path defaults"
+      org.opencontainers.image.description="Battenberg with the Boutros Lab paired WGS wrapper"
 
 CMD ["/bin/bash"]
